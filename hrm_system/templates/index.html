@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>myHRM</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-image: url('https://images.unsplash.com/photo-1521737604893-d14cc237f11d?q=80&w=2000&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1;
+        }
+        .container {
+            position: relative;
+            z-index: 2;
+            max-width: 1200px;
+            margin: auto;
+            padding: 20px;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        .logo {
+            width: 100px;
+            margin-bottom: 20px;
+        }
+        input, button {
+            padding: 12px;
+            margin: 8px 0;
+            width: calc(100% - 24px);
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            border: none;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .employee-section {
+            display: none;
+            text-align: left;
+            display: grid;
+            grid-template-columns: 1.5fr 1fr 1.5fr;
+            gap: 20px;
+        }
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 3; 
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto; 
+            background-color: rgba(0,0,0,0.4);
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 500px;
+            border-radius: 10px;
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .close:hover,
+        .close:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .employee {
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .employee-info {
+            flex-grow: 1;
+        }
+        .employee-actions button {
+            padding: 5px 10px;
+            font-size: 12px;
+            width: auto;
+            margin-left: 5px;
+        }
+        .toggle-link {
+            color: #007bff;
+            cursor: pointer;
+            text-decoration: underline;
+            display: block;
+            margin-top: 15px;
+        }
+        .dashboard-heading {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+    <div class="container">
+        <img src="{{ url_for('static', filename='CFRBhutan_logo.png') }}" alt="Logo" class="logo">
+
+        <div id="auth-section">
+            <div id="login-form">
+                <h2>Login</h2>
+                <input type="text" id="loginUsername" placeholder="Username">
+                <input type="password" id="loginPassword" placeholder="Password">
+                <button onclick="login()">Login</button>
+                <span class="toggle-link" onclick="toggleAuth('register')">Don't have an account? Register</span>
+            </div>
+
+            <div id="register-form" style="display:none;">
+                <h2>Register</h2>
+                <input type="text" id="registerUsername" placeholder="Username">
+                <input type="email" id="registerEmail" placeholder="Email">
+                <input type="password" id="registerPassword" placeholder="Password">
+                <button onclick="register()">Register</button>
+                <span class="toggle-link" onclick="toggleAuth('login')">Already have an account? Login</span>
+            </div>
+        </div>
+
+        <div id="dashboard-section" style="display:none;">
+            <div class="dashboard-header">
+                <div id="user-info"></div>
+                <div>
+                    <button id="add-employee-btn" onclick="openEmployeeModal()">Add Employee</button>
+                    <button onclick="logout()" style="background-color: #dc3545; width: auto; padding: 12px 20px;">Logout</button>
+                </div>
+            </div>
+            <div class="employee-section">
+                <div class="list-column">
+                    <h2 class="dashboard-heading">Employees</h2>
+                    <div id="employeeList"></div>
+                </div>
+                <div class="form-column">
+                    <h3 class="dashboard-heading">Compose Message</h3>
+                    <input type="text" id="messageTo" placeholder="To (Employee Email)">
+                    <input type="text" id="messageSubject" placeholder="Subject">
+                    <textarea id="messageBody" placeholder="Message..." style="width: calc(100% - 24px); height: 100px;"></textarea>
+                    <button onclick="sendMessage()">Send Message</button>
+                </div>
+                <div class="messaging-column">
+                    <h2 class="dashboard-heading">Internal Messaging</h2>
+                    <div id="messageList" style="height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; margin-bottom: 10px;">
+                        <!-- Messages will appear here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Employee Modal -->
+        <div id="employeeModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeEmployeeModal()">&times;</span>
+                <h3>Add / Update Employee</h3>
+                <input type="hidden" id="employeeId">
+                <input type="text" id="employeeName" placeholder="Name">
+                <input type="email" id="employeeEmail" placeholder="Email">
+                <input type="text" id="employeePosition" placeholder="Position">
+                <button onclick="saveEmployee()">Save Employee</button>
+            </div>
+        </div>
+
+        <!-- Message Modal -->
+        <div id="messageModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeMessageModal()">&times;</span>
+                <h3 id="messageModalSubject"></h3>
+                <p><strong>From:</strong> <span id="messageModalFrom"></span></p>
+                <p><strong>Date:</strong> <span id="messageModalDate"></span></p>
+                <hr>
+                <p id="messageModalBody"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function login() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            try {
+                const res = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                alert(data.message);
+                if (res.ok) {
+                    sessionStorage.setItem('userRole', data.role);
+                    document.getElementById('auth-section').style.display = 'none';
+                    document.getElementById('dashboard-section').style.display = 'grid'; // Use grid to enable columns
+                    updateUIVisibility();
+                    loadEmployees();
+                    loadMessages();
+                    loadCurrentUser();
+                }
+            } catch (error) {
+                alert('Failed to connect to the server. Please ensure the backend is running.');
+            }
+        }
+
+        async function register() {
+            const username = document.getElementById('registerUsername').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+             try {
+                const res = await fetch('/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+                const data = await res.json();
+                alert(data.message);
+                if (res.ok) {
+                    toggleAuth('login');
+                }
+            } catch (error) {
+                alert('Failed to connect to the server. Please ensure the backend is running.');
+            }
+        }
+
+        async function logout() {
+            await fetch('/logout', { method: 'POST' });
+            sessionStorage.removeItem('userRole');
+            document.getElementById('auth-section').style.display = 'block';
+            document.getElementById('dashboard-section').style.display = 'none';
+        }
+
+                function updateUIVisibility() {
+            const userRole = sessionStorage.getItem('userRole');
+            const formColumn = document.getElementById('form-column');
+            if (userRole === 'admin' || userRole === 'editor') {
+                formColumn.style.display = 'block';
+            } else {
+                document.getElementById('add-employee-btn').style.display = 'none';
+            }
+        }
+
+        async function sendMessage() {
+            const to = document.getElementById('messageTo').value;
+            const subject = document.getElementById('messageSubject').value;
+            const body = document.getElementById('messageBody').value;
+            const res = await fetch('/send-message', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ to, subject, body })
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (res.ok) {
+                document.getElementById('messageTo').value = '';
+                document.getElementById('messageSubject').value = '';
+                document.getElementById('messageBody').value = '';
+            }
+        }
+
+        async function loadMessages() {
+            const res = await fetch('/messages');
+            const data = await res.json();
+            const list = document.getElementById('messageList');
+            list.innerHTML = '';
+            if (data.messages) {
+                data.messages.forEach(msg => {
+                    const div = document.createElement('div');
+                    div.className = 'employee'; // Re-using employee style for messages
+                    div.innerHTML = `<div><strong>From: ${msg.sender}</strong><br><strong>Subject: ${msg.subject}</strong></div><button onclick='openMessageModal(${JSON.stringify(msg)})'>More</button>`;
+                    list.appendChild(div);
+                });
+            }
+        }
+
+        function toggleAuth(form) {
+            if (form === 'register') {
+                document.getElementById('login-form').style.display = 'none';
+                document.getElementById('register-form').style.display = 'block';
+            } else {
+                document.getElementById('login-form').style.display = 'block';
+                document.getElementById('register-form').style.display = 'none';
+            }
+        }
+
+        async function loadEmployees() {
+            const res = await fetch('/employees');
+            const data = await res.json();
+            const list = document.getElementById('employeeList');
+            list.innerHTML = '';
+                        const userRole = sessionStorage.getItem('userRole');
+            data.employees.forEach(emp => {
+                const div = document.createElement('div');
+                div.className = 'employee';
+                div.innerHTML = `<div class="employee-info"><strong>${emp.name}</strong> (${emp.position})<br>${emp.email}</div>
+                                        <div class="employee-actions">
+                        ${userRole === 'admin' || userRole === 'editor' ? `<button onclick="editEmployee(${emp.id}, '${emp.name}', '${emp.email}', '${emp.position}')">Edit</button>` : ''}
+                        ${userRole === 'admin' ? `<button onclick="deleteEmployee(${emp.id})">Delete</button>` : ''}
+                    </div>`;
+                list.appendChild(div);
+            });
+        }
+
+        function editEmployee(id, name, email, position) {
+            document.getElementById('employeeId').value = id;
+            document.getElementById('employeeName').value = name;
+            document.getElementById('employeeEmail').value = email;
+            document.getElementById('employeePosition').value = position;
+        }
+
+        async function saveEmployee() {
+            const id = document.getElementById('employeeId').value;
+            const name = document.getElementById('employeeName').value;
+            const email = document.getElementById('employeeEmail').value;
+            const position = document.getElementById('employeePosition').value;
+            const employee = { name, email, position };
+            let url = '/employees';
+            let method = 'POST';
+            if (id) {
+                url += `/${id}`;
+                method = 'PUT';
+            }
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(employee)
+            });
+            const data = await res.json();
+            alert(data.message);
+            loadEmployees();
+            clearEmployeeForm();
+        }
+
+        async function deleteEmployee(id) {
+            const res = await fetch(`/employees/${id}`, {
+                method: 'DELETE'
+            });
+            const data = await res.json();
+            alert(data.message);
+            loadEmployees();
+        }
+
+        function clearEmployeeForm() {
+            document.getElementById('employeeId').value = '';
+            document.getElementById('employeeName').value = '';
+            document.getElementById('employeeEmail').value = '';
+            document.getElementById('employeePosition').value = '';
+            closeEmployeeModal();
+        }
+
+        async function loadCurrentUser() {
+            const res = await fetch('/current-user');
+            const data = await res.json();
+            if (res.ok) {
+                document.getElementById('user-info').innerHTML = `<strong>Welcome, ${data.username}</strong> (${data.email})`;
+            }
+        }
+
+        function openEmployeeModal() {
+            document.getElementById('employeeModal').style.display = 'block';
+        }
+
+        function closeEmployeeModal() {
+            document.getElementById('employeeModal').style.display = 'none';
+        }
+
+        function openMessageModal(msg) {
+            document.getElementById('messageModalSubject').innerText = msg.subject;
+            document.getElementById('messageModalFrom').innerText = msg.sender;
+            document.getElementById('messageModalDate').innerText = msg.timestamp;
+            document.getElementById('messageModalBody').innerText = msg.body;
+            document.getElementById('messageModal').style.display = 'block';
+        }
+
+        function closeMessageModal() {
+            document.getElementById('messageModal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
