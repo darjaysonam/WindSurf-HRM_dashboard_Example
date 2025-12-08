@@ -1,0 +1,10 @@
+{
+    "headcount": "Effectif",
+    "turnover": "Taux de rotation",
+    "diversity": "Diversité (Nationalité)",
+    "employees": "Employés",
+    "name": "Nom",
+    "email": "Courriel",
+    "position": "Poste",
+    "nationality": "Nationalité"
+}

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>International HRM Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/main.css?v=2" />
+</head>
+
+<body>
+  <header class="header">
+    <h1>HRM Dashboard</h1>
+    <div class="header-controls">
+      <div id="user-info" class="user-info" style="display: none;">
+        <span id="welcome-msg">Welcome</span>
+        <button id="profile-btn" class="btn-sm">Profile</button>
+        <button id="logout-btn" class="btn-sm btn-danger">Logout</button>
+      </div>
+      <nav class="nav">
+        <button id="lang-en" class="lang-btn active">EN</button>
+        <button id="lang-fr" class="lang-btn">FR</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Profile Modal -->
+  <div id="profile-modal" class="modal">
+    <div class="modal-content">
+      <span class="close-modal">&times;</span>
+      <h2>Update Profile</h2>
+      <form id="profile-form">
+        <div class="form-group">
+          <label for="p-username">Username (Read-only)</label>
+          <input type="text" id="p-username" readonly style="opacity: 0.7; cursor: not-allowed;">
+        </div>
+        <div class="form-group">
+          <label for="p-email">Email (Read-only)</label>
+          <input type="email" id="p-email" readonly style="opacity: 0.7; cursor: not-allowed;">
+        </div>
+        <div class="form-group">
+          <label for="p-name">Full Name</label>
+          <input type="text" id="p-name" placeholder="Enter full name">
+        </div>
+        <div class="form-group">
+          <label for="p-phone">Phone Number</label>
+          <input type="text" id="p-phone" placeholder="e.g. 17654321">
+        </div>
+        <div class="form-group">
+          <label for="p-cid">CID No</label>
+          <input type="text" id="p-cid" placeholder="ID Number">
+        </div>
+        <div class="form-group">
+          <label for="p-joined">Joined Date</label>
+          <input type="date" id="p-joined">
+        </div>
+        <button type="submit" class="btn-primary">Update Details</button>
+      </form>
+    </div>
+  </div>
+  <main class="dashboard-container">
+    <!-- Top Row: KPIs (Admin Only) -->
+    <div id="kpi-container" class="kpi-section" style="display: none;">
+      <div class="kpi-card">
+        <div class="kpi-icon">👥</div>
+        <div class="kpi-content">
+          <h3>Present Today</h3>
+          <div class="value" id="present-value">0</div>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">⏳</div>
+        <div class="kpi-content">
+          <h3>Pending Leaves</h3>
+          <div class="value" id="pending-value">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="content-grid">
+      <!-- Left Column: Leave Management -->
+      <section class="card wide-card" id="leave-management">
+        <div class="card-header">
+          <h2>Leave Management</h2>
+          <button id="request-leave-btn" class="btn-sm btn-primary request-btn">Request Leave</button>
+        </div>
+        <div id="leave-stats" style="display: flex; gap: 1rem; margin-bottom: 1rem; padding: 0 1rem; color: #fff;">
+          <div class="stat-box"
+            style="flex:1; background:rgba(255,255,255,0.05); padding:10px; border-radius:8px; text-align:center;">
+            <div style="font-size:0.8rem; opacity:0.7;">Annual Bal</div>
+            <div id="bal-annual" style="font-size:1.2rem; font-weight:bold;">30</div>
+          </div>
+          <div class="stat-box"
+            style="flex:1; background:rgba(255,255,255,0.05); padding:10px; border-radius:8px; text-align:center;">
+            <div style="font-size:0.8rem; opacity:0.7;">Personal Bal</div>
+            <div id="bal-personal" style="font-size:1.2rem; font-weight:bold;">10</div>
+          </div>
+          <div class="stat-box"
+            style="flex:1; background:rgba(255,255,255,0.05); padding:10px; border-radius:8px; text-align:center;">
+            <div style="font-size:0.8rem; opacity:0.7;">Sick Bal</div>
+            <div id="bal-sick" style="font-size:1.2rem; font-weight:bold;">10</div>
+          </div>
+        </div>
+        <div class="table-container scrollable-large">
+          <table>
+            <thead>
+              <tr>
+                <th>User / Type</th>
+                <th>Dates</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="leave-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Right Column: Info & Actions -->
+      <div class="side-column">
+        <section class="card" id="attendance">
+          <h2>Attendance</h2>
+          <div id="attendance-controls" style="margin-bottom: 1rem; display: flex; gap: 0.5rem;">
+            <button id="checkin-btn" class="btn-sm btn-success" style="flex:1">Check In</button>
+            <button id="checkout-btn" class="btn-sm btn-danger" style="flex:1">Check Out</button>
+          </div>
+          <div class="table-container scrollable-small">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>In</th>
+                  <th>Out</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="attendance-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card" id="employee-table">
+          <h2 data-i18n="employees">Employees</h2>
+          <div class="table-container scrollable-small">
+            <table style="width: 100%;">
+              <thead>
+                <tr>
+                  <th data-i18n="name">Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Joined</th>
+                  <th>CID No</th>
+                  <th>Leave Bal</th>
+                </tr>
+              </thead>
+              <tbody id="employee-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Employee Details Modal (Read-Only for HR view) -->
+    <div id="emp-details-modal" class="modal">
+      <div class="modal-content">
+        <span class="close-emp-modal close-modal">&times;</span>
+        <h2>Employee Details</h2>
+        <div id="emp-details-content">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Leave Request Modal -->
+    <div id="leave-modal" class="modal">
+      <div class="modal-content">
+        <span class="close-leave-modal close-modal">&times;</span>
+        <h2>Request Leave</h2>
+        <form id="leave-form">
+          <div class="form-group">
+            <label for="leave-subject">Subject</label>
+            <input type="text" id="leave-subject" required>
+          </div>
+          <div class="form-group">
+            <label for="leave-type">Type</label>
+            <select id="leave-type"
+              style="width: 100%; padding: 0.6rem; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 0.4rem; color: white;">
+              <option value="Annual">Annual</option>
+              <option value="Sick">Sick</option>
+              <option value="Personal">Personal</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="start-date">Start Date</label>
+            <input type="date" id="start-date" required>
+          </div>
+          <div class="form-group">
+            <label for="end-date">End Date</label>
+            <input type="date" id="end-date" required>
+          </div>
+          <div class="form-group">
+            <label for="leave-reason">Reason</label>
+            <input type="text" id="leave-reason">
+          </div>
+          <button type="submit" class="btn-primary">Submit Request</button>
+        </form>
+      </div>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="assets/js/app.js?v=2"></script>
+</body>
+
+</html>

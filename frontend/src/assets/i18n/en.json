@@ -1,0 +1,10 @@
+{
+    "headcount": "Headcount",
+    "turnover": "Turnover Rate",
+    "diversity": "Diversity (Nationality)",
+    "employees": "Employees",
+    "name": "Name",
+    "email": "Email",
+    "position": "Position",
+    "nationality": "Nationality"
+}
